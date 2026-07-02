@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Choong Man Chicken - Menu</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Noto+Sans:wght@400;600;700;900&family=Playfair+Display:ital,wght@1,700;1,900&display=swap');
+  
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Noto Sans', 'Noto Sans KR', sans-serif; }
+  
+  .page-a4 {
+    width: 210mm;
+    min-height: 297mm;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    background: #1a1a1a;
+    background-image:
+      radial-gradient(ellipse at 20% 50%, rgba(40,40,40,0.8) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 20%, rgba(30,30,30,0.6) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 80%, rgba(35,35,35,0.7) 0%, transparent 50%);
+  }
+  
+  .brush-tag {
+    position: relative;
+    display: inline-block;
+    padding: 8px 24px;
+  }
+  
+  .brush-tag::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #e8d5b7 0%, #d4c4a8 100%);
+    border-radius: 4px 20px 4px 20px;
+    transform: rotate(-1deg);
+    z-index: 0;
+  }
+  
+  .brush-tag span {
+    position: relative;
+    z-index: 1;
+    font-weight: 900;
+    color: #1a1a1a;
+  }
+  
+  .item-num {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 900;
+  }
+  
+  .img-container {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+  
+  .img-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  
+  .original-stamp {
+    position: absolute;
+    bottom: -10px;
+    right: -10px;
+    width: 60px;
+    height: 60px;
+    background: #c41e3a;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 900;
+    font-size: 10px;
+    transform: rotate(-15deg);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    border: 3px solid white;
+  }
+  
+  .spice-level {
+    color: #e63946;
+    font-size: 14px;
+  }
+  
+  .divider-line {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    margin: 8px 0;
+  }
+  
+  .scroll-wrap {
+    max-height: 100vh;
+    overflow-y: auto;
+    background: #0a0a0a;
+  }
+  
+  @media print {
+    body { background: white; }
+    .no-print { display: none !important; }
+    .page-a4 { margin: 0; box-shadow: none; page-break-after: always; }
+  }
+  
+  .panel-slide { transition: transform 0.3s ease; }
+  .panel-open { transform: translateX(0) !important; }
+  .panel-closed { transform: translateX(100%); }
+  
+  .btn-gold {
+    background: linear-gradient(135deg, #d4a574, #b8845a);
+    color: #1a1a1a;
+    font-weight: 700;
+  }
+  
+  .btn-gold:hover { filter: brightness(1.1); }
+  
+  .deco-onion {
+    position: absolute;
+    opacity: 0.15;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useRef } = React;
+
+// Image URLs from generation
+const IMAGES = {
+  S1: 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/16f652a16-818e-4206-bc13-01ff1eea5544.png',
+  S2: 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/1451ec96d-eb7b-463a-b082-ffc9ebaf424b.png',
+  S3: 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/110f33dab-d801-48a5-80f3-fa90ce43c2b6.png',
+  '01': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/19b2e411a-d192-407c-8cda-19e1f3181bbe.png',
+  '02': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/1361ec7eb-a116-4bee-b606-909eb331d580.png',
+  '03': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/1e04df0d8-38ed-4e83-9acf-51d1d7fe0712.png',
+  '04': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/12b0bcd89-1ca1-4099-a7e3-051595c1386a.png',
+  '05': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/183f22317-6260-4798-9ea6-c2aa5c2986d9.png',
+  '06': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/11288d552-8bcd-4a8b-8f1c-b8d5cef2e25b.png',
+  '08': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/1456520b5-04c1-43ce-b989-b9790b9adecb.png',
+  '09': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/16f281060-4ad1-46f2-a7ed-0d0013300801.png',
+  '10': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/11126f664-cd05-4926-8d4a-833166a2e1bb.png',
+  '11': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/11ae14c3c-1e22-4668-bd62-867ce9f5702f.png',
+  '12': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/167c19067-ca3d-4634-a814-06adf146ec54.png',
+  '13': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/17c746cb4-4938-4a3e-b969-7784fae7627f.png',
+  '14': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/1b929290a-cecd-4ec1-a60e-3d10ee924c9d.png',
+  '18': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/120b14cc4-0c35-47b0-99f1-a72aeb387dec.png',
+  '19': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/1b4fd58c6-bcc0-4871-be24-600a6c3c543b.png',
+  '20': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/1aad5fbd1-9a58-4193-8e89-4dc0de231bef.png',
+  '22': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/1b4fd58c6-bcc0-4871-be24-600a6c3c543b.png',
+  '23': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/136593eea-f972-416b-a062-c3577338f003.png',
+  '24': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/1aed94db4-698a-4b0e-a769-71ee8c1c746c.png',
+  '25': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/1c68b738b-7a42-4d26-9e4e-4ca8f84ad19d.png',
+  '26': 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/111a539c5-25d5-4518-b61b-0d6f62ef4fc1.png',
+  drinks: 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/18fbebe34-ec5f-4a54-9b40-47397d3582e2.png',
+  udon: 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/19008655c-9eee-405e-bcf1-44e52adc87ea.png',
+  ramen: 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/19fb49f94-0cd2-453b-b721-aee6f8833894.png',
+  cutlet: 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/135fa57b5-b211-402e-8b55-bdfa745e34ce.png',
+  cheeseball: 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/1c3d5a85d-4b70-46d6-a183-16ca3cafd1c8.png',
+  fries: 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/19389df49-2797-4e30-a9af-2d6ca40d2a78.png',
+  dumpling: 'https://image.qwenlm.ai/public_source/bc4da88e-9125-40a5-8bb6-66526e356d79/195ccf1ce-785a-4e29-bfad-07afe91f13bd.png',
+};
+
+const MENU_DATA = {
+  special: [
+    { id:'S1', kr:'베이컨 스니치 치킨', en:'Bacon Spinach Chicken', vi:'Gà chiên Bacon Spinach', desc_vi:'Sự kết hợp giữa gà chiên giòn rụm, thịt xông khói cùng các loại rau', priceM:200, priceL:380, spice:0 },
+    { id:'S2', kr:'콤보메뉴 4', en:'Combo 4', vi:'Combo 4', desc_vi:'Gà sốt nước tương, gà chiên Choongman, gà cay nóng, gà chiên phủ hành tuyết', priceM:420, priceL:null, spice:1 },
+    { id:'S3', kr:'콤보메뉴 5', en:'Combo 5', vi:'Combo 5', desc_vi:'Gà sốt nước tương, gà chiên Choongman, gà cay nóng, gà chiên phủ hành tuyết, gà chiên phô mai', priceM:490, priceL:null, spice:1 },
+  ],
+  snowOnion: [
+    { id:'01', kr:'스노우 어니언', en:'Snow Onion Chicken', vi:'Gà chiên phủ hành tuyết', desc_vi:'Gà chiên giòn rụm kết hợp cùng hành tây thái lát và sốt kem', priceM:180, priceL:340, spice:0, original:true },
+    { id:'02', kr:'커리스노우 어니언', en:'Curry Snow Onion Chicken', vi:'Gà chiên phủ hành tuyết cà ri', desc_vi:'Gà chiên giòn rụm kết hợp cùng hành tây thái lát, sốt kem và sốt cà ri', priceM:190, priceL:360, spice:0 },
+    { id:'03', kr:'핫 스노우 어니언', en:'Hot Snow Onion Chicken', vi:'Gà chiên phủ hành tuyết sốt cay', desc_vi:'Gà chiên giòn rụm hòa quyện cùng hành tây thái lát và sốt kem cay', priceM:190, priceL:360, spice:3 },
+  ],
+  tikkutak: [
+    { id:'04', kr:'간장티꾸닭', en:'Ganjang Tikku', vi:'Gà Tikku sốt nước tương', desc_vi:'Gà chiên giòn rụm kết hợp cùng vị dịu ngọt của sốt tương', priceM:180, priceL:340, spice:0 },
+    { id:'05', kr:'고추장티꾸닭', en:'Gochujang Tikku', vi:'Gà Tikku sốt gojujang', desc_vi:'Gà chiên giòn rụm kết hợp cùng vị cay đặc trưng của sốt tương ớt Hàn Quốc', priceM:180, priceL:340, spice:3 },
+    { id:'06', kr:'커리티꾸닭', en:'Curry Tikku', vi:'Gà Tikku cà ri', desc_vi:'Gà chiên giòn rụm kết hợp cùng vị cà ri thanh nhẹ', priceM:180, priceL:340, spice:0 },
+  ],
+  original: [
+    { id:'08', kr:'충만 후라이드', en:'Choongman Fried Chicken', vi:'Gà chiên Choongman', desc_vi:'Cay/không cay - Hãy ăn thử gà chiên Choongman!', priceM:170, priceL:320, spice:0 },
+    { id:'09', kr:'매콤마늘양념치킨', en:'Spicy Garlic Chicken', vi:'Gà chiên sốt tỏi cay ngọt', desc_vi:'Gà chiên đậm vị sốt cay ngọt thơm nhẹ hương tỏi', priceM:170, priceL:320, spice:2 },
+    { id:'10', kr:'레드핫치킨', en:'Red Hot Chicken', vi:'Gà cay nóng', desc_vi:'Gà chiên đậm vị cay đặc trưng', priceM:170, priceL:320, spice:4 },
+    { id:'11', kr:'마늘 간장치킨', en:'Garlic Soy Chicken', vi:'Gà chiên sốt nước tương tỏi', desc_vi:'Gà chiên giòn rụm kết hợp cùng sốt tương hương tỏi thơm ngọt', priceM:170, priceL:320, spice:0 },
+    { id:'12', kr:'간장파닭', en:'Soy Green Onion Chicken', vi:'Gà chiên sốt nước tương phủ hành', desc_vi:'파와 간장치킨의 조합 | Gà chiên sốt nước tương phủ hành ngâm', priceM:180, priceL:340, spice:0 },
+    { id:'13', kr:'치즈 몬스터', en:'Cheese Monster', vi:'Gà chiên phô mai', desc_vi:'Gà chiên giòn rụm kết hợp cùng nhiều loại bột phô mai', priceM:170, priceL:320, spice:0 },
+  ],
+  side: [
+    { id:'14', kr:'후라이드 집', en:'Fried Chicken Bits', vi:'Mê Gà Chiên', priceM:150, spice:0 },
+    { id:'15', kr:'티꾸 간장 집', en:'Tikku Soy Bits', vi:'Mê gà Tikku sốt nước tương', priceM:150, spice:0 },
+    { id:'16', kr:'티꾸 고추장 뚱집', en:'Tikku Gochujang Bits', vi:'Mê gà Tikku sốt gojujang', priceM:150, spice:2 },
+    { id:'17', kr:'뚱집 모듬', en:'Mixed Bits', vi:'Mê gà chiên, mê gà sốt tương, mê gà sốt gojujang', priceM:320, spice:1 },
+    { id:'18', kr:'충만 떡볶이', en:'Choongman Tteokbokki', vi:'Tteokbokki Choongman', priceM:140, spice:2 },
+    { id:'19', kr:'충만 치즈 떡볶이', en:'Cheese Tteokbokki', vi:'Tteokbokki phô mai', priceM:180, spice:1 },
+    { id:'20', kr:'오뎅탕', en:'Fish Cake Soup', vi:'Canh chả cá', priceM:250, spice:0 },
+    { id:'22', kr:'감자탕', en:'Pork Bone Soup', vi:'Canh xương khoai tây', desc_vi:'(xương sống)', priceM:350, spice:0 },
+    { id:'23', kr:'럭태&땅콩', en:'Dried Pollock & Nuts', vi:'Cá minh thái & Đỗ lạc', priceM:200, spice:0 },
+    { id:'24', kr:'충만찜닭', en:'Korean Braised Chicken', vi:'Gà kho Hàn Quốc', desc_vi:'(1~2 người)', priceM:250, spice:0 },
+    { id:'25', kr:'충만무뼈닭발', en:'Spicy Chicken Feet', vi:'Chân gà rút xương xào cay Choongman', desc_vi:'(1~2 người)', priceM:250, spice:3 },
+    { id:'26', kr:'온갱마늘튀김', en:'Fried Ginkgo Nuts with Garlic', vi:'Quả ngân hạnh và tỏi chiên', priceM:160, spice:0 },
+  ],
+  extras: [
+    { id:'E1', kr:'어묵우동', en:'Fish Cake Udon', vi:'Mì udon chả cá Hàn Quốc', priceM:100 },
+    { id:'E2', kr:'라멘', en:'Korean Ramen', vi:'Mì tôm Hàn Quốc', priceM:80 },
+    { id:'E3', kr:'공기밥', en:'Bowl of Rice', vi:'Cơm trắng', priceM:20 },
+    { id:'E4', kr:'짜파게티', en:'Jjapagetti', vi:'Mì tương đen', priceM:80 },
+    { id:'E5', kr:'물냉면', en:'Mul-Naengmyeon', vi:'Mì lạnh (nước)', priceM:100 },
+    { id:'E6', kr:'비냉면', en:'Bibim-Naengmyeon', vi:'Mì lạnh (trộn)', priceM:100 },
+  ],
+  fried: [
+    { id:'F1', kr:'돈까스', en:'Pork Cutlet', vi:'Thịt chiên xù', priceM:150 },
+    { id:'F2', kr:'치즈 돈까스', en:'Cheese Pork Cutlet', vi:'Thịt chiên xù phô mai', priceM:180 },
+    { id:'F3', kr:'치즈볼 3개', en:'Cheese Balls 3pcs', vi:'Phô mai viên chiên - 3 cái', priceM:60 },
+    { id:'F4', kr:'뿌링클감자튀김', en:'Purinkle Fries', vi:'Khoai tây chiên lắc phô mai', priceM:60 },
+    { id:'F5', kr:'김말이튀김 4개', en:'Seaweed Rolls 4pcs', vi:'Rong biển cuộn chiên giòn', priceM:60 },
+    { id:'F6', kr:'만두튀김 12개', en:'Fried Dumpling 12pcs', vi:'Bánh há cảo chiên - 12 cái', priceM:60 },
+  ],
+  drinks: {
+    beer: [
+      { kr:'캔맥주(타이거)', en:'Canned Beer (Tiger)', vi:'Bia lon Tiger', priceM:40 },
+      { kr:'소주(참이슬,새로,진로이즈백,좋은데이)', en:'Soju', vi:'Soju (Chamisul, Saero, Jinro, JoongAng)', priceM:120 },
+      { kr:'생맥주(포로)', en:'Draft Beer (Sapporo)', vi:'Bia tươi (Sapporo)', priceM:50 },
+      { kr:'생맥주타워', en:'Beer Tower', vi:'Tháp bia tươi', prices: { '1,000cc': 160, '2,000cc': 300, '3,000cc': 420 } },
+    ],
+    soft: [
+      { kr:'아침햇살', en:'Korean Morning Rice Drink', vi:'Nước gạo rang', priceM:50 },
+      { kr:'생수', en:'Bottled Water', vi:'Nước', priceM:15 },
+      { kr:'콜라,스프라이트,트위스터,제로콜라,탄산수', en:'Coke, Sprite, Twister, Coke Zero, Sparkling water', vi:'Coke, Sprite, Twister, Coke Zero, Nước Soda', priceM:20 },
+    ]
+  }
+};
+
+// SVG Decorations
+const OnionDeco = ({ className }) => (
+  <svg className={className} viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2">
+    <ellipse cx="50" cy="50" rx="30" ry="40" />
+    <path d="M50 10 Q50 50 50 90" />
+    <path d="M30 30 Q50 50 70 30" />
+    <path d="M25 50 Q50 50 75 50" />
+    <path d="M30 70 Q50 50 70 70" />
+  </svg>
+);
+
+const ChiliDeco = ({ count, className }) => (
+  <div className={className}>
+    {'🌶️'.repeat(count)}
+  </div>
+);
+
+// Page Header Component
+const PageHeader = ({ titleKr, titleEn }) => (
+  <div className="flex justify-between items-start mb-6 px-8 pt-6">
+    <div>
+      <div className="text-4xl font-black leading-tight text-white" style={{fontFamily:"'Playfair Display', serif"}}>
+        Choong Man
+      </div>
+      <div className="text-4xl font-black leading-tight text-white" style={{fontFamily:"'Playfair Display', serif"}}>
+        Chicken
+      </div>
+      <div className="text-xs text-gray-400 mt-1">충만</div>
+    </div>
+    <div className="brush-tag">
+      <span className="text-sm block text-center">{titleKr}</span>
+      <span className="text-xs block text-center font-bold">{titleEn}</span>
+    </div>
+  </div>
+);
+
+// Menu Item with Zigzag Layout
+const ZigzagItem = ({ item, position='left', showImage=true }) => {
+  const img = IMAGES[item.id];
+  const isLeft = position === 'left';
+  
+  return (
+    <div className={`flex items-center gap-6 mb-8 ${isLeft ? '' : 'flex-row-reverse'}`}>
+      {showImage && (
+        <div className="flex-shrink-0">
+          <div className="img-container w-48 h-48 relative">
+            {img ? (
+              <img src={img} alt={item.kr} />
+            ) : (
+              <div className="w-full h-full bg-gray-800 border-2 border-dashed border-gray-600 flex items-center justify-center">
+                <span className="item-num text-4xl text-gray-600">{item.id}</span>
+              </div>
+            )}
+            {item.original && (
+              <div className="original-stamp">
+                <div className="text-center leading-tight">
+                  <div>UP</div>
+                  <div>AGINAL</div>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="item-num text-3xl text-amber-400 mt-2 text-center">{item.id}</div>
+        </div>
+      )}
+      
+      <div className="flex-1">
+        <div className="flex items-baseline gap-3 flex-wrap">
+          <span className="text-2xl font-black text-white">{item.kr}</span>
+          {item.spice > 0 && <ChiliDeco count={item.spice} className="spice-level" />}
+        </div>
+        
+        {item.priceL && (
+          <div className="text-lg font-bold text-amber-400 mt-1">
+            L: {item.priceL}K, M: {item.priceM}K
+          </div>
+        )}
+        {!item.priceL && (
+          <div className="text-lg font-bold text-amber-400 mt-1">
+            {item.priceM}K
+          </div>
+        )}
+        
+        <div className="divider-line"></div>
+        
+        <div className="text-base font-bold text-white mt-2">{item.vi}</div>
+        <div className="text-sm italic text-gray-400 mt-1">{item.en}</div>
+        {item.desc_vi && (
+          <div className="text-xs text-gray-500 mt-2">{item.desc_vi}</div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// PAGE 1: Special + Snow Onion
+const Page1 = () => (
+  <div className="page-a4">
+    <PageHeader titleKr='"스페셜 시리즈"' titleEn="SPECIAL SERIES" />
+    
+    <div className="px-8 relative">
+      <OnionDeco className="deco-onion w-32 h-32 text-gray-600 top-20 right-10" />
+      
+      {MENU_DATA.special.map((item, idx) => (
+        <ZigzagItem 
+          key={item.id} 
+          item={item} 
+          position={idx % 2 === 0 ? 'right' : 'left'}
+        />
+      ))}
+      
+      <div className="mt-8 mb-6 flex justify-end">
+        <div className="brush-tag">
+          <span className="text-sm block text-center">"스노우 어니언 시리즈"</span>
+          <span className="text-xs block text-center font-bold">SNOW ONION SERIES</span>
+        </div>
+      </div>
+      
+      {MENU_DATA.snowOnion.map((item, idx) => (
+        <ZigzagItem 
+          key={item.id} 
+          item={item} 
+          position={idx % 2 === 0 ? 'left' : 'right'}
+        />
+      ))}
+    </div>
+  </div>
+);
+
+// PAGE 2: Tikkutak
+const Page2 = () => (
+  <div className="page-a4">
+    <PageHeader titleKr='"티꾸닭 시리즈"' titleEn="TIKKUTAK SERIES" />
+    
+    <div className="px-8">
+      <p className="text-sm text-gray-300 mb-6 leading-relaxed">
+        Choongman có series Tikkutak độc quyền, gà chiên - nướng. Miếng gà chiên được nướng trên bếp than để loại bỏ dầu thừa, dậy lên hương vị nướng đặc biệt, giúp miếng gà giòn rụm nhưng vẫn mọng nước, không ngấy dầu.
+      </p>
+      
+      {MENU_DATA.tikkutak.map((item, idx) => (
+        <ZigzagItem 
+          key={item.id} 
+          item={item} 
+          position={idx % 2 === 0 ? 'right' : 'left'}
+        />
+      ))}
+    </div>
+  </div>
+);
+
+// PAGE 3: Original Menu
+const Page3 = () => (
+  <div className="page-a4">
+    <PageHeader titleKr='"오리지널 메뉴"' titleEn="ORIGINAL MENU" />
+    
+    <div className="px-8">
+      {MENU_DATA.original.map((item, idx) => (
+        <ZigzagItem 
+          key={item.id} 
+          item={item} 
+          position={idx % 2 === 0 ? 'right' : 'left'}
+        />
+      ))}
+    </div>
+  </div>
+);
+
+// PAGE 4: Side Menu
+const Page4 = () => (
+  <div className="page-a4">
+    <PageHeader titleKr='"사이드 메뉴"' titleEn="SIDE MENU" />
+    
+    <div className="px-8">
+      <div className="grid grid-cols-2 gap-6">
+        {MENU_DATA.side.map((item, idx) => (
+          <div key={item.id} className="flex gap-4 items-start">
+            <div className="flex-shrink-0">
+              <div className="img-container w-32 h-32">
+                {IMAGES[item.id] ? (
+                  <img src={IMAGES[item.id]} alt={item.kr} />
+                ) : (
+                  <div className="w-full h-full bg-gray-800 border-2 border-dashed border-gray-600 flex items-center justify-center">
+                    <span className="item-num text-2xl text-gray-600">{item.id}</span>
+                  </div>
+                )}
+              </div>
+              <div className="item-num text-2xl text-amber-400 mt-1 text-center">{item.id}</div>
+            </div>
+            <div className="flex-1">
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="text-lg font-black text-white">{item.kr}</span>
+                {item.spice > 0 && <ChiliDeco count={item.spice} className="spice-level text-xs" />}
+              </div>
+              <div className="text-base font-bold text-amber-400 mt-1">{item.priceM}K</div>
+              <div className="divider-line"></div>
+              <div className="text-sm font-bold text-white mt-1">{item.vi}</div>
+              <div className="text-xs italic text-gray-400">{item.en}</div>
+              {item.desc_vi && <div className="text-xs text-gray-500 mt-1">{item.desc_vi}</div>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+// PAGE 5: Extras + Fried
+const Page5 = () => (
+  <div className="page-a4">
+    <div className="px-6 pt-6">
+      <div className="grid grid-cols-3 gap-4 mb-8">
+        {MENU_DATA.extras.map(item => (
+          <div key={item.id} className="text-center">
+            <div className="img-container w-full h-28 mb-2">
+              {IMAGES[item.id.toLowerCase().replace('e','')] ? (
+                <img src={IMAGES[item.id.toLowerCase().replace('e','')]} alt={item.kr} />
+              ) : (
+                <div className="w-full h-full bg-gray-800 border-2 border-dashed border-gray-600 flex items-center justify-center">
+                  <span className="item-num text-xl text-gray-600">{item.id}</span>
+                </div>
+              )}
+            </div>
+            <div className="text-sm font-bold text-white">{item.kr}/{item.priceM}K</div>
+            <div className="text-xs text-white">{item.vi}</div>
+            <div className="text-xs italic text-gray-400">{item.en}</div>
+          </div>
+        ))}
+      </div>
+      
+      <div className="border-t-2 border-gray-600 pt-4 mb-4">
+        <h3 className="text-xl font-black text-white">■ 튀김류 - Chiên</h3>
+      </div>
+      
+      <div className="grid grid-cols-3 gap-4">
+        {MENU_DATA.fried.map(item => (
+          <div key={item.id} className="text-center">
+            <div className="img-container w-full h-28 mb-2">
+              {IMAGES[item.id.toLowerCase().replace('f','')] ? (
+                <img src={IMAGES[item.id.toLowerCase().replace('f','')]} alt={item.kr} />
+              ) : (
+                <div className="w-full h-full bg-gray-800 border-2 border-dashed border-gray-600 flex items-center justify-center">
+                  <span className="item-num text-xl text-gray-600">{item.id}</span>
+                </div>
+              )}
+            </div>
+            <div className="text-sm font-bold text-white">{item.kr}/{item.priceM}K</div>
+            <div className="text-xs text-white">{item.vi}</div>
+            <div className="text-xs italic text-gray-400">{item.en}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+// PAGE 6: Drinks
+const Page6 = () => (
+  <div className="page-a4">
+    <div className="px-8 pt-6">
+      <h2 className="text-2xl font-black text-white mb-4">■ 주류 - Bia rượu</h2>
+      
+      <div className="img-container w-full h-48 mb-6">
+        <img src={IMAGES.drinks} alt="Drinks" />
+      </div>
+      
+      <div className="grid grid-cols-2 gap-6 mb-8">
+        {MENU_DATA.drinks.beer.map((item, idx) => (
+          <div key={idx} className="bg-gray-900/50 p-4 rounded border border-gray-700">
+            <div className="text-lg font-bold text-white">{item.kr}</div>
+            {item.prices ? (
+              <div className="text-sm text-amber-400 mt-2">
+                {Object.entries(item.prices).map(([size, price]) => (
+                  <div key={size}>{size}: {price}K</div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-lg font-bold text-amber-400 mt-2">{item.priceM}K</div>
+            )}
+            <div className="divider-line my-2"></div>
+            <div className="text-sm text-white">{item.vi}</div>
+            <div className="text-xs italic text-gray-400">{item.en}</div>
+          </div>
+        ))}
+      </div>
+      
+      <h2 className="text-2xl font-black text-white mb-4">■ 음료류 - Thức uống</h2>
+      
+      <div className="grid grid-cols-2 gap-6">
+        {MENU_DATA.drinks.soft.map((item, idx) => (
+          <div key={idx} className="bg-gray-900/50 p-4 rounded border border-gray-700">
+            <div className="text-lg font-bold text-white">{item.kr}</div>
+            <div className="text-lg font-bold text-amber-400 mt-2">{item.priceM}K</div>
+            <div className="divider-line my-2"></div>
+            <div className="text-sm text-white">{item.vi}</div>
+            <div className="text-xs italic text-gray-400">{item.en}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+// Main App
+const App = () => {
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [sheetId, setSheetId] = useState('');
+  const [status, setStatus] = useState('');
+  
+  const pageRefs = {
+    1: useRef(null),
+    2: useRef(null),
+    3: useRef(null),
+    4: useRef(null),
+    5: useRef(null),
+    6: useRef(null),
+  };
+  
+  const downloadPage = async (pageNum) => {
+    const el = pageRefs[pageNum].current;
+    if (!el) return;
+    const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#1a1a1a' });
+    const link = document.createElement('a');
+    link.download = `menu-page-${pageNum}.png`;
+    link.href = canvas.toDataURL();
+    link.click();
+  };
+  
+  const downloadAllPDF = async () => {
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    for (let i = 1; i <= 6; i++) {
+      const el = pageRefs[i].current;
+      if (!el) continue;
+      const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#1a1a1a' });
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+      if (i > 1) pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+    }
+    pdf.save('ChoongManChicken-Menu.pdf');
+  };
+  
+  const pages = [
+    { num:1, comp: <Page1 />, title:'Special + Snow Onion' },
+    { num:2, comp: <Page2 />, title:'Tikkutak Series' },
+    { num:3, comp: <Page3 />, title:'Original Menu' },
+    { num:4, comp: <Page4 />, title:'Side Menu' },
+    { num:5, comp: <Page5 />, title:'Extras & Fried' },
+    { num:6, comp: <Page6 />, title:'Drinks' },
+  ];
+  
+  return (
+    <div className="min-h-screen bg-gray-900">
+      {/* Top Bar */}
+      <div className="sticky top-0 z-50 bg-gray-900/95 border-b border-gray-700 backdrop-blur no-print">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between flex-wrap gap-2">
+          <h1 className="text-xl font-black text-amber-400">
+            🍗 Choong Man Chicken Menu
+          </h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button onClick={() => setPanelOpen(!panelOpen)} className="btn-gold px-3 py-1.5 rounded text-sm">
+              ⚙️ Tùy chỉnh
+            </button>
+            <button onClick={downloadAllPDF} className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded text-sm font-bold">
+              📄 Tải PDF
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      {/* Settings Panel */}
+      <div className={`fixed top-0 right-0 h-full w-80 bg-gray-800 text-white shadow-2xl z-50 panel-slide ${panelOpen ? 'panel-open' : 'panel-closed'} no-print overflow-y-auto`}>
+        <div className="p-5">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-lg font-black">⚙️ Tùy chỉnh</h2>
+            <button onClick={() => setPanelOpen(false)} className="text-2xl">×</button>
+          </div>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold mb-1 opacity-70">Google Sheet ID</label>
+              <input
+                type="text"
+                value={sheetId}
+                onChange={e => setSheetId(e.target.value)}
+                placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs..."
+                className="w-full px-3 py-2 rounded text-sm bg-gray-700 text-white border border-gray-600"
+              />
+              <p className="text-xs opacity-60 mt-1">File → Share → Publish to web → CSV</p>
+            </div>
+            
+            <button className="w-full btn-gold py-2 rounded text-sm">
+              🔄 Tải từ Google Sheet
+            </button>
+            
+            {status && (
+              <div className="text-xs p-2 rounded bg-blue-900/30 text-blue-400">
+                {status}
+              </div>
+            )}
+            
+            <div className="border-t border-gray-700 pt-4">
+              <h3 className="font-bold text-sm mb-2">📋 Cấu trúc Sheet:</h3>
+              <div className="text-xs p-2 rounded bg-gray-900 font-mono">
+                id, name_kr, name_en, name_vi, desc_vi, price_m, price_l, spice, category
+              </div>
+              <p className="text-xs opacity-60 mt-2">
+                category: special / snow / tikku / original / side / extra / fried
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      {/* Page Navigation */}
+      <div className="sticky top-16 z-40 bg-gray-800/90 backdrop-blur no-print">
+        <div className="max-w-7xl mx-auto px-4 py-2 flex gap-2 overflow-x-auto">
+          {pages.map(p => (
+            <button
+              key={p.num}
+              onClick={() => pageRefs[p.num].current?.scrollIntoView({ behavior:'smooth' })}
+              className="px-3 py-1.5 rounded text-xs font-bold whitespace-nowrap bg-gray-700 text-gray-300 hover:bg-gray-600"
+            >
+              Trang {p.num}: {p.title}
+            </button>
+          ))}
+        </div>
+      </div>
+      
+      {/* Pages */}
+      <div className="scroll-wrap py-8">
+        <div className="max-w-4xl mx-auto space-y-8">
+          {pages.map(p => (
+            <div key={p.num} className="relative">
+              <div ref={pageRefs[p.num]}>
+                {p.comp}
+              </div>
+              <div className="no-print flex justify-center gap-2 mt-3">
+                <button onClick={() => downloadPage(p.num)} className="btn-gold px-4 py-1.5 rounded text-xs font-bold">
+                  📥 Tải trang {p.num} (PNG)
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      
+      {panelOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40 no-print" onClick={() => setPanelOpen(false)}></div>
+      )}
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
+
